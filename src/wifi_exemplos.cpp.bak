@@ -1,0 +1,114 @@
+/*
+ * ESP32 WiFi - Exemplos Avançados
+ * 
+ * Este arquivo contém exemplos de funcionalidades WiFi mais avançadas
+ * para referência futura. Descomente as partes que deseja usar.
+ */
+
+// Exemplo 1: Scan de redes WiFi disponíveis
+void scanRedes() {
+    Serial.println("Escaneando redes WiFi disponíveis...");
+    int numRedes = WiFi.scanNetworks();
+    
+    if (numRedes == 0) {
+        Serial.println("Nenhuma rede encontrada");
+    } else {
+        Serial.print(numRedes);
+        Serial.println(" redes encontradas:");
+        
+        for (int i = 0; i < numRedes; ++i) {
+            Serial.printf("%d: %s (%d) %s\n", 
+                         i + 1, 
+                         WiFi.SSID(i).c_str(), 
+                         WiFi.RSSI(i),
+                         WiFi.encryptionType(i) == WIFI_AUTH_OPEN ? "Aberta" : "Protegida");
+        }
+    }
+    Serial.println("");
+}
+
+// Exemplo 2: Conectar com IP estático
+void conectarIPEstatico() {
+    IPAddress ip(192, 168, 1, 100);      // IP desejado
+    IPAddress gateway(192, 168, 1, 1);    // Gateway (roteador)
+    IPAddress subnet(255, 255, 255, 0);   // Máscara de sub-rede
+    IPAddress dns(8, 8, 8, 8);            // DNS (Google)
+    
+    if (!WiFi.config(ip, gateway, subnet, dns)) {
+        Serial.println("Falha na configuração de IP estático");
+    }
+    
+    WiFi.begin(ssid, password);
+}
+
+// Exemplo 3: Modo Access Point (Hotspot)
+void criarAccessPoint() {
+    const char* ap_ssid = "ESP32-Hotspot";
+    const char* ap_password = "12345678";
+    
+    WiFi.softAP(ap_ssid, ap_password);
+    IPAddress IP = WiFi.softAPIP();
+    Serial.print("IP do Access Point: ");
+    Serial.println(IP);
+}
+
+// Exemplo 4: Servidor Web simples
+#include <WebServer.h>
+WebServer server(80);
+
+void handleRoot() {
+    String html = "<html><body>";
+    html += "<h1>ESP32 Web Server</h1>";
+    html += "<p>Status WiFi: " + String(WiFi.status() == WL_CONNECTED ? "Conectado" : "Desconectado") + "</p>";
+    html += "<p>IP: " + WiFi.localIP().toString() + "</p>";
+    html += "<p>Força do sinal: " + String(WiFi.RSSI()) + " dBm</p>";
+    html += "</body></html>";
+    server.send(200, "text/html", html);
+}
+
+void iniciarServidorWeb() {
+    server.on("/", handleRoot);
+    server.begin();
+    Serial.println("Servidor web iniciado na porta 80");
+}
+
+// Exemplo 5: Cliente HTTP simples
+#include <HTTPClient.h>
+
+void fazerRequisicaoHTTP() {
+    if (WiFi.status() == WL_CONNECTED) {
+        HTTPClient http;
+        http.begin("http://httpbin.org/get");
+        
+        int httpCode = http.GET();
+        
+        if (httpCode > 0) {
+            String payload = http.getString();
+            Serial.println("Resposta HTTP:");
+            Serial.println(payload);
+        } else {
+            Serial.printf("Erro HTTP: %s\n", http.errorToString(httpCode).c_str());
+        }
+        
+        http.end();
+    }
+}
+
+// Exemplo 6: Salvar credenciais WiFi na EEPROM/Preferences
+#include <Preferences.h>
+Preferences preferences;
+
+void salvarCredenciais(String ssid, String password) {
+    preferences.begin("wifi", false);
+    preferences.putString("ssid", ssid);
+    preferences.putString("password", password);
+    preferences.end();
+    Serial.println("Credenciais salvas!");
+}
+
+void carregarCredenciais(String &ssid, String &password) {
+    preferences.begin("wifi", true);
+    ssid = preferences.getString("ssid", "");
+    password = preferences.getString("password", "");
+    preferences.end();
+}
